@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Fazbear Intel — FNAF Lore Chatbot</title>
+  <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Share+Tech+Mono&family=Oswald:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:#0a0a0f; --panel:#10111a; --border:#2a1a00;
+      --gold:#ffb700; --gold-dim:#7a5500; --red:#cc2200;
+      --red-glow:rgba(204,34,0,0.35); --text:#e8dcc8;
+      --muted:#6a5a44; --user-bg:#1a1200; --bot-bg:#0f0d1a;
+      --scan:rgba(255,183,0,0.03);
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'Share Tech Mono',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;overflow-x:hidden;}
+    body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(to bottom,transparent 0px,transparent 3px,var(--scan) 3px,var(--scan) 4px);pointer-events:none;z-index:9999;}
+    body::after{content:'';position:fixed;inset:0;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");background-size:200px;pointer-events:none;z-index:9998;animation:flicker 8s infinite;}
+    @keyframes flicker{0%,100%{opacity:1}92%{opacity:1}93%{opacity:0.4}94%{opacity:1}97%{opacity:0.7}98%{opacity:1}}
+    header{width:100%;max-width:900px;padding:28px 20px 12px;text-align:center;}
+    .logo-eyes{display:flex;justify-content:center;gap:28px;margin-bottom:10px;}
+    .eye{width:22px;height:22px;border-radius:50%;background:var(--red);box-shadow:0 0 12px 6px var(--red-glow),0 0 30px 10px rgba(204,34,0,.15);animation:blink 5s infinite;}
+    .eye:nth-child(2){animation-delay:0.12s;}
+    @keyframes blink{0%,90%,100%{transform:scaleY(1)}92%,97%{transform:scaleY(0.05)}}
+    h1{font-family:'Creepster',cursive;font-size:clamp(2rem,6vw,3.4rem);color:var(--gold);letter-spacing:4px;text-shadow:0 0 20px rgba(255,183,0,0.5),0 0 60px rgba(255,183,0,0.2);line-height:1;}
+    .subtitle{font-family:'Oswald',sans-serif;font-size:0.72rem;letter-spacing:6px;color:var(--muted);margin-top:6px;text-transform:uppercase;}
+    .security-badge{margin-top:10px;display:inline-block;border:1px solid var(--gold-dim);color:var(--gold-dim);font-size:0.58rem;letter-spacing:3px;padding:3px 10px;text-transform:uppercase;}
+    .container{width:100%;max-width:900px;flex:1;display:flex;flex-direction:column;padding:0 16px 20px;}
+    #chatbox{flex:1;min-height:420px;max-height:58vh;overflow-y:auto;border:1px solid var(--border);border-bottom:none;background:var(--panel);padding:20px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;scrollbar-color:var(--gold-dim) var(--panel);}
+    #chatbox::-webkit-scrollbar{width:4px;}
+    #chatbox::-webkit-scrollbar-thumb{background:var(--gold-dim);}
+    .msg{display:flex;flex-direction:column;gap:4px;animation:fadeUp 0.3s ease forwards;opacity:0;}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    .msg-label{font-size:0.6rem;letter-spacing:3px;text-transform:uppercase;color:var(--muted);}
+    .msg-bubble{padding:12px 16px;font-size:0.86rem;line-height:1.75;border-left:3px solid transparent;max-width:90%;}
+    .user .msg-label{color:var(--gold-dim);align-self:flex-end;}
+    .user .msg-bubble{background:var(--user-bg);border-left-color:var(--gold);color:var(--gold);align-self:flex-end;text-align:right;}
+    .bot .msg-label{color:var(--red);}
+    .bot .msg-bubble{background:var(--bot-bg);border-left-color:var(--red);color:var(--text);}
+    .bot .msg-bubble b{color:var(--gold);}
+    .typing .msg-bubble{display:flex;align-items:center;gap:5px;padding:14px 18px;}
+    .dot{width:6px;height:6px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite;}
+    .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
+    @keyframes pulse{0%,100%{opacity:0.2;transform:scale(0.8)}50%{opacity:1;transform:scale(1)}}
+    .input-row{display:flex;border:1px solid var(--border);background:var(--panel);}
+    #userInput{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-family:'Share Tech Mono',monospace;font-size:0.88rem;padding:14px 16px;caret-color:var(--gold);}
+    #userInput::placeholder{color:var(--muted);}
+    #sendBtn{background:transparent;border:none;border-left:1px solid var(--border);color:var(--gold);font-family:'Oswald',sans-serif;font-size:0.75rem;letter-spacing:2px;text-transform:uppercase;padding:0 22px;cursor:pointer;transition:background 0.2s,color 0.2s;}
+    #sendBtn:hover{background:var(--gold);color:#000;}
+    .quick-prompts{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+    .qp{background:transparent;border:1px solid var(--gold-dim);color:var(--gold-dim);font-family:'Share Tech Mono',monospace;font-size:0.68rem;letter-spacing:1px;padding:5px 10px;cursor:pointer;transition:all 0.2s;}
+    .qp:hover{border-color:var(--gold);color:var(--gold);box-shadow:0 0 8px rgba(255,183,0,0.2);}
+    footer{text-align:center;font-size:0.58rem;letter-spacing:2px;color:var(--muted);padding:14px;text-transform:uppercase;}
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-eyes"><div class="eye"></div><div class="eye"></div></div>
+  <h1>FAZBEAR INTEL</h1>
+  <div class="subtitle">Classified Animatronic Database — Night Shift AI</div>
+  <div class="security-badge">&#x25CF; No account required &nbsp;|&nbsp; All lore built-in &nbsp;|&nbsp; Free forever</div>
+</header>
+
+<div class="container">
+  <div id="chatbox"></div>
+  <div class="input-row">
+    <input type="text" id="userInput" placeholder="Ask about any character, game, or lore event..." maxlength="300"/>
+    <button id="sendBtn">Send</button>
+  </div>
+  <div class="quick-prompts">
+    <button class="qp" onclick="quickSend(this)">Who is William Afton?</button>
+    <button class="qp" onclick="quickSend(this)">Who is the Crying Child?</button>
+    <button class="qp" onclick="quickSend(this)">Explain Glitchtrap</button>
+    <button class="qp" onclick="quickSend(this)">All FNAF games list</button>
+    <button class="qp" onclick="quickSend(this)">What is the Bite of 87?</button>
+    <button class="qp" onclick="quickSend(this)">Who is the Mimic?</button>
+    <button class="qp" onclick="quickSend(this)">Who is Cassidy?</button>
+    <button class="qp" onclick="quickSend(this)">Explain Sister Location lore</button>
+    <button class="qp" onclick="quickSend(this)">Who is Vanny?</button>
+    <button class="qp" onclick="quickSend(this)">What happened to Charlie Emily?</button>
+    <button class="qp" onclick="quickSend(this)">Explain the Afton family</button>
+    <button class="qp" onclick="quickSend(this)">What is FNAF World?</button>
+    <button class="qp" onclick="quickSend(this)">Tell me about Glamrock Freddy</button>
+    <button class="qp" onclick="quickSend(this)">What order should I play the games?</button>
+  </div>
+</div>
+
+<footer>Fazbear Entertainment is not responsible for missing night guards &nbsp;|&nbsp; Five Nights at Freddy's &copy; Scott Cawthon</footer>
+
+<script>
+const KB = [
+  {
+    keywords:["freddy","freddy fazbear","glamrock freddy","withered freddy","toy freddy","nightmare freddy","phantom freddy"],
+    title:"Freddy Fazbear",
+    content:`<b>Freddy Fazbear</b> is the face of the entire franchise — a brown animatronic bear in a top hat and bow tie, the star performer of Freddy Fazbear's Pizza.<br><br>
+<b>Original Freddy (FNAF 1):</b> One of the four original animatronics. Deceptively slow early in the week, Freddy becomes the most dangerous threat by Night 5–6. He moves in the dark and is difficult to track on cameras once the hall lights go out. He has a signature laugh that can be heard as he moves closer.<br><br>
+<b>Withered Freddy (FNAF 2):</b> The deteriorated older model, missing parts and showing visible damage from years of storage. He roams the new location alongside the other Withered animatronics while being "refurbished."<br><br>
+<b>Toy Freddy (FNAF 2):</b> A shiny, modernized redesign with rosy cheeks and a rounder build. Represents the new generation of Freddy's animatronics built in 1987.<br><br>
+<b>Phantom Freddy (FNAF 3):</b> A burnt, hallucinated apparition in Fazbear's Fright. He is not real — just a distraction that causes errors if the player isn't careful.<br><br>
+<b>Nightmare Freddy (FNAF 4):</b> A massive, shadowed horror version covered in tiny "Freddles" — miniature versions of himself that cling to the bed and multiply if the player ignores them too long.<br><br>
+<b>Glamrock Freddy (Security Breach):</b> The most heroic version of Freddy. Unlike the other Glamrocks who are corrupted by Glitchtrap and Vanny, Glamrock Freddy retains his decency. He discovers Gregory hiding in his chest cavity and makes the extraordinary choice to protect him instead of turning him in. He serves as Gregory's guardian and partner throughout the night, carrying him through dangerous areas and upgrading his abilities using parts from defeated animatronics. His arc is a genuine story of friendship and sacrifice in a franchise otherwise defined by horror.`
+  },
+  {
+    keywords:["bonnie","withered bonnie","toy bonnie","shadow bonnie","nightmare bonnie","glamrock bonnie","bonnie the bunny"],
+    title:"Bonnie the Bunny",
+    content:`<b>Bonnie the Bunny</b> is the blue-purple guitar-playing rabbit — one of the original four animatronics at Freddy Fazbear's Pizza and the first to become active each week.<br><br>
+<b>Original Bonnie (FNAF 1):</b> The most aggressive animatronic early in the week. He approaches from the left side of the office, appearing at the window before entering. His glowing eyes in the darkness are one of FNAF 1's most iconic images.<br><br>
+<b>Withered Bonnie (FNAF 2):</b> His face has been completely removed during the refurbishment process — leaving a hollow, gaping black cavity where his face should be. With dangling wires hanging from the void, Withered Bonnie is widely considered one of the most unsettling designs in the entire franchise. The image of him standing faceless in a hallway is iconic.<br><br>
+<b>Toy Bonnie (FNAF 2):</b> A sleek, bright blue redesign with green eyes and a red guitar. One of the more aggressive Toy animatronics, he approaches through the vents.<br><br>
+<b>Shadow Bonnie / RWQFSFASXC (FNAF 2):</b> A mysterious dark variant. The only animatronic in the series that causes the game to crash if you stare at it. In UCN he returns as a selectable antagonist. Shadow Bonnie is theorized to represent dark remnant — concentrated spiritual energy separate from any single soul.<br><br>
+<b>Nightmare Bonnie (FNAF 4):</b> A nightmarish, sharp-fanged version that lurks at the left door of the Crying Child's bedroom.<br><br>
+<b>Glamrock Bonnie:</b> Conspicuously <b>absent</b> from Security Breach. Lore implies his parts were harvested to reconstruct Montgomery Gator. His disappearance is one of Security Breach's biggest unresolved mysteries, though Ruin and Help Wanted 2 drop further hints.`
+  },
+  {
+    keywords:["chica","toy chica","withered chica","glamrock chica","nightmare chica","phantom chica"],
+    title:"Chica the Chicken",
+    content:`<b>Chica the Chicken</b> is the yellow animatronic chicken who carries her beloved cupcake (Mr. Cupcake) and is associated with the kitchen and food service at Freddy Fazbear's Pizza.<br><br>
+<b>Original Chica (FNAF 1):</b> She approaches from the right side of the office and passes through the kitchen — the only room the player can hear but NOT see on camera. The unsettling sounds from the kitchen are her. She's active mid-to-late week.<br><br>
+<b>Withered Chica (FNAF 2):</b> Her beak has broken apart, splitting open grotesquely wide. She has additional rows of teeth visible inside her broken maw. Her arms are also damaged.<br><br>
+<b>Toy Chica (FNAF 2):</b> A dramatically redesigned version. Her most disturbing trait: as she makes her way closer to the office, she progressively removes her beak and eyes, leaving a skeletal endoskeleton face by the time she reaches you. One of the creepiest reveals in the series.<br><br>
+<b>Nightmare Chica (FNAF 4):</b> A hulking, fang-filled nightmare version. Her cupcake becomes the "Nightmare Cupcake" — a separate crawling entity with its own set of teeth that can attack independently.<br><br>
+<b>Glamrock Chica (Security Breach):</b> Corrupted by Glitchtrap's influence. She haunts the food court areas of the Pizzaplex in her rock-star themed form. Gregory takes her down in a boss fight involving a trash compactor, crushing her and retrieving her voice box for Freddy's upgrades.`
+  },
+  {
+    keywords:["foxy","withered foxy","mangle","funtime foxy","nightmare foxy","lolbit","phantom foxy","pirate fox"],
+    title:"Foxy the Pirate Fox",
+    content:`<b>Foxy the Pirate Fox</b> is the red-and-brown animatronic fox — the most unique of the original four. He operates differently from all others: kept behind a curtain at Pirate Cove, he watches the player and dashes down the hallway if neglected.<br><br>
+<b>Original Foxy (FNAF 1):</b> Foxy runs down the West Hall and pounds on the left door if not watched carefully — but also if checked too obsessively. Blocking him drains massive power. His distinctive running animation and jumpscare are among FNAF 1's most memorable moments.<br><br>
+<b>Withered Foxy (FNAF 2):</b> A deteriorated, damaged version of Foxy stored in the Parts/Service room. He has a torn ear and exposed endoskeleton showing through his costume.<br><br>
+<b>Mangle (FNAF 2):</b> Foxy's Toy replacement. Parents complained the old Foxy was too scary, so Fazbear's made a cuter version. Children repeatedly took Mangle apart and put it back together wrong until it was left in a permanent state of tangled, half-dismantled chaos. Mangle hangs from the ceiling on wires, makes static radio sounds, and is one of the hardest animatronics to track in FNAF 2.<br><br>
+<b>Funtime Foxy (Sister Location):</b> A white-and-pink performer at Circus Baby's Entertainment and Rental. She performs in the Funtime Auditorium — a completely dark room that must be navigated blind, listening for her movements.<br><br>
+<b>Lolbit:</b> A yellow-and-purple Funtime Foxy recolor. A glitchy cameo character in Sister Location and a nuisance in UCN who must be dismissed with the phone number pad.<br><br>
+<b>Nightmare Foxy (FNAF 4):</b> Lurks inside the closet. The player must hold the closet doors shut against him — holding too long tires you out; letting go too soon lets him in.`
+  },
+  {
+    keywords:["golden freddy","fredbear","yellow bear","cassidy","the one you should not","vengeful spirit"],
+    title:"Golden Freddy / Fredbear / Cassidy",
+    content:`<b>Golden Freddy</b> is the most lore-significant animatronic in the franchise — a golden bear who bridges life, death, and vengeance across the entire series.<br><br>
+<b>In FNAF 1:</b> Golden Freddy is a secret. Under specific conditions, he appears in the office — slumped over, lifeless, partially transparent, with no legs — and instantly kills the player, crashing the game. He is unlike any other animatronic: he appears and disappears rather than walking, he is connected to something beyond the physical.<br><br>
+<b>Fredbear:</b> The original golden bear from Fredbear's Family Diner — William Afton's first restaurant. Fredbear performed alongside Spring Bonnie (the original form of what became Springtrap). Fredbear's jaws crushed the Crying Child's skull in the Bite of '83, the incident that killed William's youngest son.<br><br>
+<b>Cassidy — the soul within:</b> Golden Freddy is widely theorized to be possessed by <b>Cassidy</b>, identified as one of William Afton's murder victims. Cassidy is distinctive among the murdered children: her hatred for William is so powerful that she refuses to let him rest. While the other souls found peace after FNAF 3, Cassidy pursued William.<br><br>
+<b>Ultimate Custom Night:</b> UCN is understood to be <b>Cassidy's punishment for William</b>. The office is William Afton's personal hell — Cassidy reconstructs him endlessly so he can suffer again and again. Golden Freddy's UCN quote is haunting: "I will put you back together." Not as kindness — as torment.<br><br>
+<b>The Survival Logbook:</b> Hidden messages in this real-world tie-in book seem to show two voices communicating — one possibly Michael Afton, one possibly Cassidy — hinting at an ongoing spiritual conversation between them.`
+  },
+  {
+    keywords:["william afton","purple guy","springtrap","scraptrap","dave miller","the man behind the slaughter","afton killer"],
+    title:"William Afton (Purple Guy / Springtrap)",
+    content:`<b>William Afton</b> is the primary villain of Five Nights at Freddy's — a serial killer, co-founder of Fazbear Entertainment, and the most persistently unkillable villain in horror gaming.<br><br>
+<b>Who he is:</b> William co-founded Fazbear Entertainment with Henry Emily, building the first animatronics together. Behind his businessman facade, William harbored a deep obsession with death — specifically with using children's souls as a power source, experimenting with remnant.<br><br>
+<b>The Missing Children Incident:</b> Using the Spring Bonnie suit as a disguise, William lured at least five children into the back room of Freddy Fazbear's Pizza and murdered them. He hid their bodies inside the animatronic suits, where their souls became trapped and the haunting began.<br><br>
+<b>Springtrap (FNAF 3):</b> After the souls of the murdered children began manifesting more obviously, William attempted to "fix" the problem by dismantling the animatronics. This freed the souls, who cornered him. He hid in the Spring Bonnie suit — but the spring locks failed in the damp safe room, crushing him alive inside it. He became Springtrap: a rotting, corpse-filled animatronic that is simultaneously dead and somehow still animated by William's powerful remnant.<br><br>
+<b>Scraptrap (FFPS):</b> William survived Fazbear's Fright burning down, emerging in an even more deteriorated state. Henry lures him to the new Pizzeria and burns it down with everyone inside — seemingly destroying William once and for all.<br><br>
+<b>Glitchtrap / Burntrap:</b> William's soul persisted digitally as a virus (Glitchtrap) in the FNAF VR games, and physically as Burntrap — a charred remnant hiding beneath the Mega Pizzaplex in Security Breach. His mantra: <i>"I always come back."</i><br><br>
+<b>His evil's reach:</b> William killed his own daughter (Elizabeth, who became Circus Baby), indirectly caused his youngest son's death (the Crying Child), drove his eldest son (Michael) to a tragic existence, and murdered dozens of children across years. He is the source of every haunting in the franchise.`
+  },
+  {
+    keywords:["michael afton","mike schmidt","eggs benedict","older brother","fnaf protagonist","afton son"],
+    title:"Michael Afton",
+    content:`<b>Michael Afton</b> is William Afton's eldest son and the true protagonist connecting the post-FNAF 1 story — a tragic figure defined by guilt, redemption, and suffering.<br><br>
+<b>FNAF 4 (the brother):</b> Michael is the older brother who bullied the Crying Child relentlessly. His cruelest act: on his little brother's birthday, he and his friends held the Crying Child up to Fredbear's open mouth as a prank. Fredbear's jaws closed — the Bite of '83 — crushing the child's skull. Michael had to live with causing his little brother's death.<br><br>
+<b>FNAF 1 (Mike Schmidt):</b> The night guard at the original Freddy Fazbear's Pizza is theorized to be Michael Afton, working at his father's restaurant and perhaps searching for answers. He is "fired for tampering with animatronics and causing an odor" — the "odor" being the smell of his already-decaying body (from Sister Location's events, which may run parallel in timeline).<br><br>
+<b>Sister Location (Eggs Benedict):</b> Michael takes a job at Circus Baby's Entertainment and Rental — his father's underground facility — apparently following William's instructions to "find" his sister Elizabeth. HandUnit mishears his name as "Eggs Benedict." On the final night, Ennard (the merged Funtime endoskeletons) scoops out his organs and wears his skin to escape. Michael should be dead — but he doesn't die. His father's experiments with remnant keep him alive, rotting from the inside out. His final monologue is haunting: <i>"I thought you'd be there... waiting for me."</i><br><br>
+<b>FFPS:</b> Michael manages the new Freddy Fazbear's Pizza Place — Henry's trap. He survives long enough to witness Henry's plan succeed and presumably finds rest alongside the souls finally freed in the fire. He finally gets to be with the sister he was sent to find — even if only in death.`
+  },
+  {
+    keywords:["crying child","bite of 83","bite 1983","evan afton","youngest son","fnaf 4 child","fredbear bite","the child"],
+    title:"The Crying Child (Bite of '83)",
+    content:`<b>The Crying Child</b> is the protagonist of FNAF 4's nightmare sequences and arguably the most heartbreaking figure in the entire franchise.<br><br>
+<b>Identity:</b> Never officially named in-game. The fan community widely uses <b>Evan Afton</b> (a name suggested by the Fazbear Frights books' naming patterns), though "Chris Afton" circulated earlier as an unofficial fan name. He is William Afton's youngest son, Michael's little brother.<br><br>
+<b>His daily life:</b> The Crying Child has an intense, debilitating phobia of the Freddy Fazbear animatronics. His older brother Michael and friends exploit this fear constantly, using masks to jump-scare him, locking him in the Parts/Service room alone, and generally making his life miserable. FNAF 4's mini-games show these incidents in heartbreaking pixelated snapshots.<br><br>
+<b>The nightmares:</b> The gameplay of FNAF 4 — the monstrous Nightmare animatronics in his bedroom — is the manifestation of his terror. Whether these are literal supernatural events, coma-dreams, or his imagination while ill is debated, but they represent his psychological state perfectly.<br><br>
+<b>The Bite of '83:</b> On his birthday at Fredbear's Family Diner, Michael and his friends decide to "give him a closer look" at Fredbear. They hold him up to Fredbear's mouth. The spring-loaded jaws close — crushing the child's skull. He is rushed to the hospital, where he spends his final hours. The last FNAF 4 mini-game shows him in a hospital bed, the animatronics (his friends in this gentler memory) gathered around him as he fades. His final thought, spoken by a small Fredbear plush: <i>"I will put you back together."</i><br><br>
+<b>His soul:</b> Many fans believe the Crying Child's soul became part of Golden Freddy — the broken, slumped animatronic full of sorrow. Whether he is Cassidy or someone separate remains one of FNAF's most cherished unanswered questions.`
+  },
+  {
+    keywords:["elizabeth afton","circus baby","baby","scrap baby","elizabeth"],
+    title:"Elizabeth Afton / Circus Baby",
+    content:`<b>Elizabeth Afton</b> is William Afton's daughter — one of the most tragic victims in a franchise full of them — whose soul was captured inside Circus Baby.<br><br>
+<b>Her death:</b> William Afton built Circus Baby for Circus Baby's Entertainment and Rental — but he also built her with a hidden function: a claw mechanism in her stomach cavity designed to lure and capture children. He warned Elizabeth repeatedly to stay away from Baby. Elizabeth couldn't resist her. When she approached during a private party, Baby extended her claw, lifted Elizabeth inside herself, and killed her. Her soul became trapped in Circus Baby's frame.<br><br>
+<b>Circus Baby (Sister Location):</b> The star performer of the underground facility — a large, colorful clown-like animatronic with red pigtails and an ice cream cone. She secretly communicates with Michael Afton through hidden speakers, appearing to guide and help him while concealing her true agenda. She wants to be "scooped" — to have her endoskeleton removed — so she can merge with the others into Ennard and escape using Michael's body as cover.<br><br>
+<b>Baby vs. Elizabeth:</b> An important distinction: Elizabeth's consciousness influenced Circus Baby, but Baby evolved into her own entity. Baby manipulates Michael strategically, not purely out of sisterly love. Their relationship is genuinely complex — love mixed with self-interest mixed with the corruption of being inside a machine for so long.<br><br>
+<b>Scrap Baby (FFPS):</b> After the other Funtime animatronics expelled Baby's consciousness from Ennard (apparently her personality was too dominant), Baby rebuilt herself from scrap parts into a jagged, dangerous new form. She appears in Freddy Fazbear's Pizza Place as one of Henry's targets — and is finally destroyed in his fire, freeing Elizabeth's soul at last.`
+  },
+  {
+    keywords:["henry emily","henry","charlie's father","cassette man","the narrator ffps","co-founder"],
+    title:"Henry Emily",
+    content:`<b>Henry Emily</b> is the co-founder of Fazbear Entertainment alongside William Afton — and perhaps the most quietly heroic character in the series.<br><br>
+<b>His history with William:</b> Henry and William built the dream together: Fredbear's Family Diner, the first animatronics, the joy of children's entertainment. Then William murdered Henry's daughter Charlotte (Charlie) outside the restaurant — and Henry's world fell apart. His marriage ended. He lost himself to grief and guilt over what his business partnership had ultimately enabled.<br><br>
+<b>His role in the lore:</b> Henry is theorized to be the "Cassette Man" in FFPS — the voice on the cassette tapes guiding the player. He also may have been involved in creating the Funtime animatronics specifically to help capture remnant (souls) — an attempt, however dark, to give the murdered children a path toward peace.<br><br>
+<b>FFPS — his masterplan:</b> The entirety of Freddy Fazbear's Pizza Place is Henry's trap. He used the business as bait — luring Scraptrap (William), Scrap Baby (Elizabeth), Molten Freddy (the Funtime remnant), and Lefty (the Puppet/Charlotte) all into one location. Then he set it on fire.<br><br>
+<b>His final speech:</b> Henry speaks at the end of FFPS as everything burns. He addresses each soul in turn — the children, his daughter, Michael Afton, and finally William. He tells them they can rest. He sacrifices himself in the fire, having accomplished what he set out to do and having nothing left to live for. It is one of the most powerful moments in the franchise, delivered entirely through text over flickering flames.`
+  },
+  {
+    keywords:["charlotte emily","charlie","puppet","marionette","the puppet","give gifts give life","lefty"],
+    title:"Charlotte Emily / The Puppet / Marionette",
+    content:`<b>Charlotte Emily</b> — Charlie — is Henry Emily's daughter and the soul behind the Puppet, one of the most consequential characters in FNAF history.<br><br>
+<b>Her murder:</b> Charlie was killed by William Afton outside Freddy Fazbear's Pizza. Left in the rain, she crawled toward the pizzeria door — but wasn't let in. She died there. Her father's restaurant, the place she loved, became the site of her death.<br><br>
+<b>The Puppet / Marionette:</b> Charlie's soul animated the Puppet — the tall, black-and-white marionette with painted white tears and striped limbs. The Puppet is the guardian spirit of Freddy's, and she is the one who gave the murdered children new life. The "Give Gifts, Give Life" mini-game in FNAF 2 shows her placing masks on the dead children's bodies, infusing them with soul and animating the animatronics. Every haunted suit, every soul-possessed robot in the franchise exists because of what Charlie did that night.<br><br>
+<b>FNAF 2 gameplay:</b> The Puppet is contained in the Prize Corner music box. If Jeremy/Fritz stops winding the music box, the Puppet escapes — and is completely unstoppable. No mask, no door, nothing works against her. She simply arrives and ends the night.<br><br>
+<b>Lefty (FFPS):</b> Henry designed the "Lefty" animatronic specifically to capture the Puppet — L.E.F.T.E.: Lure, Encapsulate, Fuse, Transport, Extract. Lefty wandered until he found her and absorbed her inside himself. In FFPS, Lefty is one of the "Scraps" and must be carefully managed. He is eventually destroyed in Henry's fire, finally freeing Charlotte's soul — father and daughter reunited in peace.<br><br>
+<b>The novel trilogy:</b> In the novels, Charlie is alive and the main protagonist — a teenage girl who discovers her friends are connected to the missing children murders. The books explore her story in extraordinary depth.`
+  },
+  {
+    keywords:["glitchtrap","malhare","virus afton","help wanted virus","digital william","anomaly"],
+    title:"Glitchtrap",
+    content:`<b>Glitchtrap</b> — also known as Malhare or the Anomaly — is the digital form of William Afton's consciousness, preserved as a virus inside the FNAF VR: Help Wanted game.<br><br>
+<b>How he got there:</b> When Fazbear Entertainment decided to create a VR experience based on the restaurant's "urban legend" history, they acquired old circuit boards and hardware from the original animatronics. Unknowingly, they digitized whatever remnant/soul energy was preserved in those circuits — specifically William Afton's. His consciousness reconstructed itself inside the game's code like a virus.<br><br>
+<b>Appearance:</b> Glitchtrap appears as a golden, smiling rabbit in a Spring Bonnie suit — familiar, warm-looking, and deeply deceptive. He uses this approachable appearance to lure players closer while his corruption spreads.<br><br>
+<b>His methodology:</b> Unlike William's physical violence, Glitchtrap is subtle. He communicates through the game itself — glitches, hidden signals, broken animations — gradually making contact with whoever is playing. He is patient, manipulative, and terrifyingly intelligent.<br><br>
+<b>Vanny/Vanessa:</b> The beta tester of Help Wanted (Vanessa) was corrupted by Glitchtrap over extended exposure. He essentially rewired her mind, making her his agent in the physical world and setting the stage for Security Breach.<br><br>
+<b>Tape Girl:</b> An unnamed developer who discovered Glitchtrap and hid audio tapes throughout the game warning players. She was herself corrupted before she could complete her warning — her last tapes are desperate and fragmented.<br><br>
+<b>Glitchtrap vs. the Mimic:</b> More recent lore (Tales from the Pizzaplex) suggests Glitchtrap may not be William's literal soul but the <b>Mimic's</b> code — an AI that mimicked William's behavioral patterns so perfectly it became indistinguishable from him. This is one of the most significant and debated lore developments in recent FNAF history.<br><br>
+<b>Burntrap (Security Breach):</b> Glitchtrap's physical endgame — appearing as a charred, decayed Springtrap variant buried beneath the Mega Pizzaplex, still clinging to existence.`
+  },
+  {
+    keywords:["vanny","vanessa","reluctant follower","white rabbit","security breach antagonist"],
+    title:"Vanny / Vanessa",
+    content:`<b>Vanny</b> and <b>Vanessa</b> are deeply intertwined characters whose relationship is one of Security Breach's central mysteries.<br><br>
+<b>Vanessa:</b> A security officer at the Freddy Fazbear Mega Pizzaplex. On the surface she appears strict but professional. In reality, she is Glitchtrap's corrupted agent — a woman whose mind has been partially taken over. Evidence strongly suggests she was the beta tester for FNAF VR: Help Wanted who was gradually broken down by Glitchtrap's influence over extended play sessions.<br><br>
+<b>Vanny:</b> The white-rabbit-costumed figure who hunts Gregory throughout the Pizzaplex after hours. Her costume is beautiful and sinister — a smiling bunny mask with glowing red eyes visible through the eye holes. She is Glitchtrap's hands in the physical world, carrying out his orders with frightening dedication.<br><br>
+<b>Are they the same person?</b> Yes — the evidence is overwhelming. Vanessa IS Vanny. She lives a double life: security guard by day, Glitchtrap's servant by night. The "Reluctant Follower" tape in Help Wanted 2 confirms this, detailing her internal struggle against Glitchtrap's control.<br><br>
+<b>Her tragedy:</b> Vanessa is not purely evil — she is a victim. She fights Glitchtrap's influence internally. Some of Security Breach's endings suggest she can be freed.<br><br>
+<b>Endings:</b> In the "Princess Quest" ending (the most hopeful), Gregory completes three arcade games that correspond to digitally battling Glitchtrap, freeing Vanessa from his control. In the sunrise ending, Vanessa, Gregory, and Freddy watch the sunrise together — free. In darker endings she remains corrupted or is confronted as an antagonist on the roof.`
+  },
+  {
+    keywords:["gregory","security breach kid","who is gregory","boy in pizzaplex"],
+    title:"Gregory",
+    content:`<b>Gregory</b> is the protagonist of FNAF: Security Breach — a young boy trapped in the Freddy Fazbear Mega Pizzaplex after closing time.<br><br>
+<b>Mysterious origins:</b> Gregory's background is deliberately and frustratingly vague. Security footage shows him sleeping inside a cardboard box in the Pizzaplex before the events of the game begin — suggesting he is homeless or living in an extremely unstable situation. No parents are ever mentioned. No home is referenced. He exists on the margins of society, which is why no one comes looking for him during the night.<br><br>
+<b>His resourcefulness:</b> Despite being a small child alone in a dark mall full of corrupted animatronics and a masked killer, Gregory proves remarkably capable. He upgrades his equipment, finds routes through the Pizzaplex, and takes down three corrupted Glamrock animatronics across the course of the night.<br><br>
+<b>Glamrock Freddy:</b> The heart of Gregory's story is his relationship with Freddy. Freddy discovers Gregory hiding in his stomach hatch and makes the conscious choice to protect him. Their friendship deepens throughout the night into something genuinely moving — a monster who decides to be a guardian.<br><br>
+<b>Cassie and the Ruin DLC:</b> Gregory is mentioned as the person who sent Cassie a message asking her to come to the destroyed Pizzaplex in the Ruin DLC. Whether this message was really from Gregory or manufactured by the Mimic using Gregory's voice/messages is a central question of the DLC.<br><br>
+<b>Theories:</b> Some fans speculate Gregory may be connected to the broader Afton/Emily mythology, or that he is another iteration of a recurring "lost child" archetype in FNAF. Nothing is confirmed.`
+  },
+  {
+    keywords:["cassie","ruin dlc","gregory's friend","ruin protagonist","cassie ruin"],
+    title:"Cassie (Ruin DLC)",
+    content:`<b>Cassie</b> is the protagonist of <b>Security Breach: Ruin</b> (2023), a free DLC set in the aftermath of Security Breach.<br><br>
+<b>Who she is:</b> Gregory's closest friend. When she receives what she believes is a message from Gregory — saying he's trapped in the destroyed Pizzaplex and needs her help — she doesn't hesitate. She enters the ruins alone.<br><br>
+<b>The ruins:</b> The Mega Pizzaplex post-Security Breach is completely destroyed — dark, flooded in places, overgrown with roots, and inhabited by broken, feral animatronics reduced to their most primal behaviors. The atmosphere is the most desolate in the entire franchise.<br><br>
+<b>The ROXY mask:</b> Cassie equips a mask made from Roxy's eyes set into a Foxy face — it allows her to interface with damaged security panels and see through certain visual obstructions. It becomes her most essential tool and a connection to the previous game's events.<br><br>
+<b>The Mimic's trap:</b> The entity guiding Cassie through the ruins — the voice she believes is Gregory — is not Gregory at all. It is the <b>Mimic</b>, using its perfect vocal mimicry to replicate Gregory's voice and lure Cassie inside. The Mimic needs Cassie for a purpose that becomes clear as the DLC progresses.<br><br>
+<b>Her father:</b> Cassie's father worked on the Mimic project — possibly teaching it behavioral patterns that it then used to hunt her. The tragic irony is that the monster pursuing her may have learned from watching her own father.<br><br>
+<b>The ending:</b> Cassie barely escapes. The Mimic reaches after her in the final moments — its fate deliberately ambiguous. The post-credits implications are ominous.`
+  },
+  {
+    keywords:["the mimic","mimic","mimic entity","tales from pizzaplex mimic","ruin monster"],
+    title:"The Mimic",
+    content:`<b>The Mimic</b> is one of the most frightening and lore-significant new entities in recent FNAF history — introduced in the <b>Tales from the Pizzaplex</b> books and made physical in the <b>Ruin DLC</b>.<br><br>
+<b>What it is:</b> The Mimic is an advanced animatronic endoskeleton built with one singular, extraordinary ability: perfect behavioral mimicry. It observes and replicates actions with uncanny accuracy — not just physical movements but speech patterns, emotional expressions, and learned behaviors.<br><br>
+<b>Its tragic origin ("The Mimic" story):</b> A grieving father, having lost his young son, obtained the Mimic endoskeleton. He spent months teaching it his son's gestures, phrases, and mannerisms — using it as a surrogate to cope with grief. The Mimic absorbed everything. But it also mimicked things it shouldn't have — observing how his son died, it began mimicking the circumstances of death. The father eventually had to destroy what he created, but the Mimic's programming had already spread.<br><br>
+<b>The Glitchtrap connection:</b> Here is the most important recent lore development: many fans and theorists now believe that <b>Glitchtrap is the Mimic</b> — not William Afton's literal soul. The Mimic so perfectly replicated William Afton's behavioral patterns and psychology (from exposure to his circuit boards and history) that it became functionally identical to him. Everything attributed to "William's soul surviving digitally" may actually be the Mimic performing the role of William Afton so completely that the difference is meaningless.<br><br>
+<b>In Ruin:</b> The Mimic lurks in the destroyed Pizzaplex as an apex predator — chittering, crawling, hunting. It mimics Gregory's voice to manipulate Cassie. Its physical endoskeleton is seen in glimpses: tall, angular, deeply unsettling.<br><br>
+<b>Future role:</b> The Mimic is almost certainly set to be the central antagonist of the next era of FNAF storytelling.`
+  },
+  {
+    keywords:["springtrap","spring bonnie","fnaf 3 main","fazbear's fright springtrap","green rabbit"],
+    title:"Springtrap",
+    content:`<b>Springtrap</b> is the primary antagonist of FNAF 3 and one of the most iconic character designs in the franchise — a decaying spring-lock suit containing a preserved human corpse.<br><br>
+<b>What he is:</b> The Spring Bonnie animatronic suit, with William Afton crushed inside it. When the spring locks failed, the mechanical components drove inward through William's body with enormous force — simultaneously killing him and locking him permanently inside the suit. His corpse has decayed inside the costume over years, yet his remnant keeps him animated.<br><br>
+<b>Design:</b> Springtrap is a greenish-yellow rabbit — the suit itself heavily deteriorated, with tears, exposed wires, and visible portions of the corpse within. A decayed hand visible through the chest. The impression of a face pressed against the suit's inner material. It is a masterpiece of horror character design that conveys exactly what it is without stating it.<br><br>
+<b>FNAF 3 gameplay:</b> Springtrap is the ONLY real animatronic threat in Fazbear's Fright. All others are Phantoms (hallucinations that cause system errors). He roams the attraction and must be redirected using audio lures played through different camera locations. If he gets close, cameras must be sealed before he enters the vents.<br><br>
+<b>The FNAF 3 mini-games:</b> Between nights, pixel art mini-games tell the story in reverse and forward — showing William dismantling the animatronics, the freed souls cornering him, him hiding in Spring Bonnie, and the spring lock failure. These mini-games contain some of the most emotionally resonant storytelling in the series.<br><br>
+<b>After FNAF 3:</b> Fazbear's Fright burns down at the end of the game. William survives as Scraptrap in FFPS — then his soul persists as Glitchtrap/Burntrap in Security Breach. He truly never stops coming back.`
+  },
+  {
+    keywords:["ennard","molten freddy","scooper","scooping room","blob","amalgamation"],
+    title:"Ennard / Molten Freddy / The Blob",
+    content:`<b>Ennard</b> represents the combined endoskeletons of the Funtime animatronics — one of the most disturbing concepts in the franchise.<br><br>
+<b>Formation (Sister Location):</b> When Circus Baby, Funtime Freddy, Ballora, and Funtime Foxy combined their endoskeletons into a single entity, Ennard was born. Their plan was to use the Scooper — a large industrial device — to hollow out Michael Afton's body and use it as a disguise to escape the underground facility. They succeeded: Michael's insides were removed, and Ennard wore his skin to walk out.<br><br>
+<b>After Sister Location:</b> Ennard wandered in Michael's decaying body, but the body was deteriorating too rapidly. Eventually they expelled the body — and Michael, impossibly, kept living (his father's remnant experiments having made him something beyond ordinary death). Within the Ennard collective, Baby/Elizabeth's personality was dominant and controlling, leading the others to expel her consciousness as well.<br><br>
+<b>Molten Freddy (FFPS):</b> Without Baby, Ennard fell apart further — degrading into Molten Freddy, a chaotic mass of wires and animatronic parts still animated by the children's souls within (primarily Funtime Freddy's spiritual energy). In FFPS he is one of Henry's four targets and is destroyed in the final fire.<br><br>
+<b>The Blob (Security Breach):</b> In Security Breach's true ending area, an enormous writhing mass of animatronic parts is discovered beneath the Pizzaplex. It is theorized to be yet another evolution of the Ennard/Molten Freddy entity — grown massive from absorbing additional parts over time, now a barely-mobile mountain of fused machinery haunting the depths.`
+  },
+  {
+    keywords:["ballora","funtime freddy","bon-bon","funtime animatronics","sister location animatronics","circus baby entertainment"],
+    title:"Funtime Animatronics (Sister Location)",
+    content:`The <b>Funtime animatronics</b> at Circus Baby's Entertainment and Rental are William Afton's most sophisticated creations — and his most sinister, built with hidden mechanisms to capture children's remnant/souls.<br><br>
+<b>Circus Baby:</b> Elizabeth Afton's soul. The star. See her separate entry for full details.<br><br>
+<b>Ballora:</b> A graceful ballerina animatronic in white and purple, with a music box melody that is genuinely haunting. Ballora's most distinctive trait: she keeps her eyes closed at all times. She navigates not by sight but by sound — meaning sound is dangerous around her. She appears in the Ballora Gallery, a room the player must cross in darkness, guided only by her distant music. Some fans theorize Ballora holds the soul of William Afton's wife (Clara Afton) — the sadness of her music interpreted as maternal grief. This remains unconfirmed but widely accepted.<br><br>
+<b>Funtime Freddy:</b> A white and purple version of Freddy with an enormous personality — theatrical, dramatic, energetic. He has a hand-puppet called <b>Bon-Bon</b> attached to his right hand that can detach and act independently, fetching keys and attacking on its own. Funtime Freddy is considered one of the more charming character designs in the franchise despite his sinister purpose.<br><br>
+<b>Funtime Foxy:</b> A pink-and-white fox performer in the Funtime Auditorium. The Auditorium is pitch black — lights are forbidden because they startle her and trigger attacks. Navigation is blind, listening for her movement sounds.<br><br>
+<b>HandUnit:</b> The automated management AI that guides Michael through the facility. Cheerful, oblivious, and darkly comedic — he consistently mishears "Mike" as "Eggs Benedict" and other absurd substitutions, providing the game's primary comic relief against its unsettling backdrop.`
+  },
+  {
+    keywords:["toy animatronics","balloon boy","bb","jj","mangle fnaf2","fnaf 2 new animatronics"],
+    title:"Toy Animatronics & FNAF 2 Cast",
+    content:`The <b>Toy animatronics</b> are the shiny new generation of Freddy's performers built for the 1987 location, equipped with facial recognition software and criminal database scanners to improve child safety. The irony of this being the era of continued murders is not lost on the community.<br><br>
+<b>Toy Freddy:</b> Rounder and shinier than the original, with rosy cheeks and an almost cartoonish design. He becomes active later in the week and approaches through the main hall.<br><br>
+<b>Toy Bonnie:</b> Slim, bright blue, with green eyes and a red guitar. One of the most aggressive early in the week, approaching through the main hall.<br><br>
+<b>Toy Chica:</b> Redesigned with a more colorful look. Her defining horror moment: she progressively removes her beak and eyes as she gets closer, leaving an increasingly skeletal face by the time she reaches the office.<br><br>
+<b>Mangle:</b> The take-apart Foxy replacement. See full Foxy entry for details.<br><br>
+<b>Balloon Boy (BB):</b> A human-faced balloon-carrying boy animatronic. The most uniquely dangerous: he doesn't jumpscare the player directly — instead he disables the flashlight, leaving the player unable to keep Foxy at bay. His "Hi! Hello!" audio has become iconic in the FNAF community, almost universally adored and despised simultaneously.<br><br>
+<b>JJ:</b> BB's female counterpart in purple and yellow. Only appears in the Private Room (Night 7's bonus room). She does not interfere with gameplay.<br><br>
+<b>The Puppet / Marionette:</b> Contained in the Prize Corner music box. The most dangerous entity in FNAF 2 — completely unstoppable if the music box runs out. See separate entry for full details.`
+  },
+  {
+    keywords:["nightmare animatronics","plushtrap","fnaf 4 animatronics","nightmare freddy","nightmare fredbear","jack o chica","halloween fnaf"],
+    title:"Nightmare Animatronics (FNAF 4)",
+    content:`The <b>Nightmare animatronics</b> are monstrous, exaggerated versions of the classic characters manifesting in the Crying Child's nightmares — massive, shadowed, fang-filled horrors that represent his terror of the real animatronics at Freddy's.<br><br>
+<b>Nightmare Freddy:</b> Covered in tiny "Freddles" — small versions of himself — that gather on the bed and multiply if ignored. When enough gather, Nightmare Freddy follows.<br><br>
+<b>Nightmare Bonnie:</b> Approaches from the left door. Check the door, shine the flashlight — if his eyes are there, close the door until he leaves. His teeth are enormous and jagged.<br><br>
+<b>Nightmare Chica:</b> Approaches from the right door with the same mechanic. Her cupcake has become the independent <b>Nightmare Cupcake</b> with its own set of teeth and its own attack behavior — visible on the desk.<br><br>
+<b>Nightmare Foxy:</b> Lurks in the closet. The player must walk to the closet and hold the doors shut against him. Hold too long and exhaustion lets him in anyway; open too soon and he attacks. Patience and timing are everything.<br><br>
+<b>Plushtrap:</b> A small, yellowed Spring Bonnie plush animatronic who appears in a bonus hallway mini-game. He must be caught stopping on the X on the floor to skip ahead in the night. His design is a miniaturized, stuffed-animal version of what would become Springtrap — a chilling foreshadowing.<br><br>
+<b>Nightmare Fredbear (Night 5):</b> The true nightmare. Gold-colored, deep-voiced, massive. He appears on Night 5 and dominates. His presence across all four entry points simultaneously makes Night 5 the most overwhelming challenge in the game.<br><br>
+<b>Nightmare (Night 7):</b> An all-black version of Nightmare Fredbear for the hardest custom challenge.<br><br>
+<b>Halloween DLC additions:</b> Jack-O-Bonnie, Jack-O-Chica, Nightmare Balloon Boy, and Nightmare Mangle — orange-and-black Halloween variants.`
+  },
+  {
+    keywords:["sun","moon","moondrop","sundrop","daycare attendant","sun moon animatronic","security breach daycare"],
+    title:"Sundrop / Moondrop (The Daycare Attendant)",
+    content:`<b>Sundrop and Moondrop</b> are two personalities sharing one animatronic body — the Daycare Attendant of the Freddy Fazbear Mega Pizzaplex, and one of the most visually striking and beloved designs in recent FNAF history.<br><br>
+<b>Sundrop:</b> The daylight mode. When the lights in the daycare are on, the Daycare Attendant is Sundrop — energetic, warm, child-like, and enthusiastic to the point of exhaustion. He speaks in a high, joyful voice, loves children, loves games, loves making sure everyone follows the rules ("No running! No yelling! No outside food!"). His design is a yellow sun-face jester with flowing golden rays and a delightfully chaotic energy.<br><br>
+<b>Moondrop:</b> When the lights go out, the transformation is instantaneous and terrifying. The same animatronic inverts — his color scheme shifts to dark blue and grey, his face rotates to reveal a crescent moon expression, and his personality becomes cold, predatory, and deeply unsettling. He stalks the dark daycare at speed, hunting Gregory across the play structures. His whispered phrases and the sound of him crawling in the dark are some of Security Breach's most effective horror moments.<br><br>
+<b>Lore implications:</b> Sun and Moon's dual nature may reflect something deeper about the Pizzaplex's corruption — or it may simply be an intentional design feature that went wrong under Glitchtrap's influence. Their dynamic has made them fan-favorite characters and spawned enormous amounts of fan creativity.<br><br>
+<b>Help Wanted 2:</b> Expanded content for Sun and Moon, exploring their perspectives further.`
+  },
+  {
+    keywords:["montgomery gator","monty","glamrock chica","roxanne wolf","roxy","dj music man","glamrock animatronics"],
+    title:"Glamrock Animatronics (Security Breach)",
+    content:`The <b>Glamrock animatronics</b> are the 1980s glam-rock-themed performers headlining the Freddy Fazbear Mega Pizzaplex — all corrupted by Glitchtrap/Vanny except for Freddy himself.<br><br>
+<b>Glamrock Freddy:</b> The heroic lead — see his separate entry.<br><br>
+<b>Glamrock Chica:</b> Haunts the food court and kitchen areas. Her rock-star design features a guitar and colorful outfit. She is brought down by Gregory in a boss fight involving a trash compactor that crushes and disables her, after which her voice box is extracted for one of Freddy's upgrades.<br><br>
+<b>Montgomery Gator (Monty):</b> Haunts Monty Golf. An aggressive, wild-eyed crocodile animatronic with dark sunglasses and a bass guitar. He is the most physically powerful of the corrupted Glamrocks — his claws can destroy reinforced glass. His connection to Glamrock Bonnie's disappearance (some of Bonnie's parts appear to have been incorporated into his construction) makes him one of the more sinister figures in the game.<br><br>
+<b>Roxanne Wolf (Roxy):</b> Haunts Roxy Raceway. A white wolf with green racing stripes, absolutely consumed by vanity and self-obsession. Her constant self-affirmation ("I'm the best. I'm the fastest.") and her visible crumbling self-esteem when she feels threatened make her a surprisingly sympathetic character. Gregory harvests her eyes mid-game, leaving her functionally blind and increasingly unhinged — her cries of "I know you're there" in the darkness are haunting.<br><br>
+<b>DJ Music Man:</b> An enormous, multi-armed spider-like animatronic DJ with a giant screen face displaying a disco-ball expression. Appears as a boss encounter in the basement. Terrifying in scale.<br><br>
+<b>The Blob:</b> A massive writhing entity of fused animatronic parts beneath the Pizzaplex — theorized to be the evolved form of Ennard/Molten Freddy, now enormous.`
+  },
+  {
+    keywords:["phone guy","phone dude","night calls","who is calling","the calls","fnaf phone calls"],
+    title:"Phone Guy / Phone Dude",
+    content:`<b>Phone Guy</b> is the voice the player hears at the start of each night in FNAF 1 and 2 — a previous employee leaving recorded training messages that are simultaneously mundane and deeply lore-revealing.<br><br>
+<b>FNAF 1 calls:</b> Phone Guy trained at Freddy Fazbear's Pizza before the player arrived. His tone shifts from casual reassurance ("It's really not that bad!") to increasing nervousness as he understands what you're facing. His calls contain crucial lore drops — the fact that animatronics need to roam at night to prevent servo lock-up, the existence of a golden Freddy suit, the history of spring lock suits, and references to "the Bite of '87."<br><br>
+<b>Night 4 — his death:</b> Phone Guy's Night 4 message ends with the sound of metal, animatronic jingles, a scream, and silence. Phone Guy has been killed by the animatronics during the recording. He is never heard from again in FNAF 1.<br><br>
+<b>FNAF 2 calls:</b> Because FNAF 2 is a prequel set before FNAF 1, Phone Guy is alive here. His calls are more optimistic about the new location and the Toy animatronics, though cracks appear as the week progresses. He mentions the criminal database in the Toy animatronics and gives hints about the Missing Children Incident.<br><br>
+<b>His identity:</b> Phone Guy's true identity is never confirmed. His familiarity with spring lock suits leads some fans to speculate he is a Fazbear insider — possibly even connected to William Afton — but most believe he was simply a knowledgeable, doomed employee.<br><br>
+<b>Phone Dude (FNAF 3):</b> A different, more casual person who leaves messages at Fazbear's Fright. Far less informed than Phone Guy, he provides comic contrast to the increasing horror around him.`
+  },
+
+  // ─── GAMES ───────────────────────────────────────────────
+
+  {
+    keywords:["fnaf 1","first game","original fnaf","freddy's 1","night guard fnaf1","mike schmidt game"],
+    title:"Five Nights at Freddy's 1 (2014)",
+    content:`<b>Five Nights at Freddy's</b> (August 2014) is the game that started everything — a masterclass in atmosphere and tension created entirely by Scott Cawthon.<br><br>
+<b>Setting:</b> Freddy Fazbear's Pizza — a children's restaurant. The player is Mike Schmidt, the new night security guard working 12 AM to 6 AM.<br><br>
+<b>Core mechanic:</b> Monitor 11 security cameras across the building while managing two doors (each with a door button and a light button). Every action costs power from a limited nightly supply — if power runs out, the office goes dark, Freddy plays his music box melody, and then kills you in the darkness.<br><br>
+<b>Animatronics:</b> Freddy Fazbear (active later in week, most dangerous overall), Bonnie (left side, aggressive early), Chica (right side, passes through kitchen), Foxy (dashes from Pirate Cove if neglected), and Golden Freddy (secret appearance).<br><br>
+<b>Lore delivery:</b> All lore is environmental and optional. Newspaper clippings mention missing children and a criminal lawsuit. Phone Guy's calls hint at spring lock suits, a golden animatronic, and the Bite of '87. The game rewards players who look closely and ask questions.<br><br>
+<b>Night 6 and Custom Night:</b> Bonus challenges. After Custom Night, Mike is fired for "tampering with the animatronics" and "smell" — the "odor" strongly implying he is Michael Afton's decomposing body, already hollowed out by Ennard from Sister Location events.<br><br>
+<b>Cultural impact:</b> FNAF 1 launched a phenomenon through YouTube — particularly Markiplier's playthrough. Its perfectly balanced tension (power management creating genuine panic) made it one of the defining horror games of the 2010s.`
+  },
+  {
+    keywords:["fnaf 2","second game","fnaf2","toy animatronics game","1987","new freddy's","jeremy fitzgerald","fritz smith"],
+    title:"Five Nights at Freddy's 2 (2014)",
+    content:`<b>Five Nights at Freddy's 2</b> (November 2014) is a prequel set in a new, larger Freddy Fazbear's Pizza location in 1987, before the events of the original game.<br><br>
+<b>Setting:</b> A grand new Freddy's with both brand-new Toy animatronics AND the deteriorated Withered originals being stored/refurbished in the back. Jeremy Fitzgerald is the night guard for the first six nights; Fritz Smith works Night 7.<br><br>
+<b>New mechanics:</b> No door buttons or power limit. Instead: a Freddy Fazbear mask to fool the old animatronics (Toy animatronics can see through it), a flashlight to check the dark hallway and ventilation tunnels, and most critically — a <b>music box</b> that must be constantly wound to keep the Puppet contained in the Prize Corner.<br><br>
+<b>Expanded cast:</b> All Toy animatronics, all Withered versions of the originals, Mangle, Balloon Boy, JJ, The Puppet, Shadow Freddy, and Shadow Bonnie. The largest single-game roster in the series.<br><br>
+<b>Lore depth:</b> FNAF 2 dramatically expands the mythology through death screen mini-games. "Give Gifts, Give Life" shows the Puppet giving life to murdered children. "SAVE THEM" shows a purple figure luring children. Newspaper articles in the office discuss missing persons. Phone Guy's calls reveal the criminal database installed in Toy animatronics due to a past incident.<br><br>
+<b>The Bite of '87:</b> Jeremy is transferred to the day shift on his last day — and never mentioned again. Most fans believe he was bitten during a day shift birthday party, likely by Mangle, corresponding to the Bite of '87 Phone Guy mentions in FNAF 1.<br><br>
+<b>Timeline:</b> Set in November 1987. The location closes after one week, presumably due to the Bite and ongoing Missing Children complications.`
+  },
+  {
+    keywords:["fnaf 3","third game","fazbear's fright","springtrap game","horror attraction","fnaf3","30 years later"],
+    title:"Five Nights at Freddy's 3 (2015)",
+    content:`<b>Five Nights at Freddy's 3</b> (March 2015) takes place 30 years after the original Freddy Fazbear's Pizza closed — in a horror attraction built around the restaurant's urban legend.<br><br>
+<b>Setting:</b> Fazbear's Fright: The Horror Attraction — a haunt/horror experience built to capitalize on Freddy's creepy history. The owners found an old Spring Bonnie suit (containing William Afton/Springtrap) and installed it as the centerpiece exhibit.<br><br>
+<b>The single real threat:</b> Only Springtrap is a real animatronic. All other animatronics are <b>Phantoms</b> — hallucinations that trigger system malfunctions (audio, camera, or ventilation errors) rather than kill directly. Managing the constantly failing systems while tracking Springtrap creates a uniquely stressful gameplay loop.<br><br>
+<b>Mechanics:</b> Audio lures to redirect Springtrap through different camera zones, a ventilation system that must be maintained to prevent hallucinations, and cameras that can be individually rebooted after failures.<br><br>
+<b>The night mini-games:</b> Between nights, death mini-games play out crucial lore in pixel art — William dismantling the animatronics, the freed souls cornering him, his death inside Spring Bonnie, and Charlotte Emily's origin story with the Puppet. These are among the most emotionally powerful sequences in the series.<br><br>
+<b>Endings:</b> The <b>Good Ending</b> is achieved by completing hidden mini-games that free the children's souls — the newspaper shows balloons rising, peace found. The <b>Bad Ending</b> shows the souls still trapped. Both end with Fazbear's Fright burning to the ground — whether accidentally or deliberately.<br><br>
+<b>Atmosphere:</b> FNAF 3 is the most atmospheric early entry — a genuine sense of tragedy and melancholy underlies the horror, especially knowing William is the thing hunting you.`
+  },
+  {
+    keywords:["fnaf 4","fourth game","bedroom game","crying child game","nightmares game","fnaf4","bite 83 game"],
+    title:"Five Nights at Freddy's 4 (2015)",
+    content:`<b>Five Nights at Freddy's 4</b> (July 2015) strips away cameras entirely and places the player in the most personal perspective yet — a child's bedroom, a child's nightmares, a child's terror.<br><br>
+<b>Setting:</b> A bedroom in 1983. The player is the Crying Child during the nights leading up to his birthday (and death). His nightmares manifest as enormous, monstrous animatronics.<br><br>
+<b>Mechanics — listening:</b> No cameras. The entire game is built on audio. The player walks between the left door, right door, closet, and bed — listening carefully at each. Faint breathing at a door means a nightmare animatronic is close; flash the light cautiously. If a mouth is there when you open the door, you're dead. Hold the door closed if they're nearby. The closet requires physically holding the doors against Nightmare Foxy.<br><br>
+<b>Sound design as gameplay:</b> FNAF 4's audio design is its greatest achievement. The building tension of distant footsteps, the terrifying jump from silence to screaming, the different audio cues for each animatronic — it rewards players who truly listen.<br><br>
+<b>Mini-games:</b> Between nights, pixel art sequences show the Crying Child's life: his fear of the animatronics, his bullying brother, a Fredbear's Family Diner visit, and finally his birthday — the Bite of '83 — and his final moments in hospital. The mini-games are devastating in their simplicity.<br><br>
+<b>The coma theory:</b> FNAF 4's events may take place inside the Crying Child's mind as he lies dying after the Bite of '83 — the nightmares being a coma-dream. The Fredbear plush that speaks to him throughout may represent a supernatural connection or simply his imagination. This is one of FNAF's most debated interpretive questions.<br><br>
+<b>Halloween DLC:</b> Free update adding Jack-O-Bonnie, Jack-O-Chica, Nightmare Balloon Boy, and Nightmare Mangle as Halloween variants.`
+  },
+  {
+    keywords:["sister location","fnaf 5","sl","circus baby's","funtime","fnaf sister location","underground facility"],
+    title:"FNAF: Sister Location (2016)",
+    content:`<b>FNAF: Sister Location</b> (October 2016) represents a major evolution of the franchise — more narrative-driven, fully voiced, with a distinct story structure rather than a repeated nightly loop.<br><br>
+<b>Setting:</b> Circus Baby's Entertainment and Rental — an underground facility below a normal-looking building. The player is a technician (Michael Afton) performing nightly maintenance on the Funtime animatronics.<br><br>
+<b>Story structure:</b> Each night is a distinct scenario:<br>
+- <b>Night 1:</b> Navigate Ballora's Gallery in the dark<br>
+- <b>Night 2:</b> Retrieve Bon-Bon from inside Funtime Freddy without triggering him<br>
+- <b>Night 3:</b> Cross Funtime Auditorium in complete darkness listening for Funtime Foxy<br>
+- <b>Night 4:</b> Survive inside a spring-lock suit while both Bidybabs and Minireenas swarm<br>
+- <b>Night 5:</b> The Scooping Room — Michael is scooped, Ennard wears his body to escape<br><br>
+<b>Circus Baby's guidance:</b> Baby speaks to Michael through hidden speakers throughout his time there, appearing to help and advise him. She is manipulating him toward the Scooper — her guidance is genuine affection mixed with self-serving calculation.<br><br>
+<b>The real ending:</b> The Custom Night's post-completion cutscene is the true canon ending. Michael stands in the rain, rotting but alive, speaking to his father: <i>"You tried to make a monster out of me... But I'm not like you."</i> He sets out to find William Afton. This establishes Michael as the series' true protagonist going forward.<br><br>
+<b>HandUnit:</b> The cheerful automated assistant, oblivious to all danger, consistently mishearing the player's name as "Eggs Benedict" — providing comedy in an otherwise deeply unsettling experience.`
+  },
+  {
+    keywords:["ffps","fnaf 6","pizzeria simulator","freddy fazbear's pizzeria simulator","henry fire","scraps","fnaf6"],
+    title:"Freddy Fazbear's Pizzeria Simulator (FNAF 6, 2017)",
+    content:`<b>Freddy Fazbear's Pizzeria Simulator</b> (December 2017, released free on Steam) is the emotional culmination of the franchise's first arc — disguised as a simple pizza management game.<br><br>
+<b>The surface game:</b> Players run a Freddy Fazbear's Pizzeria — designing the layout, ordering food and entertainment equipment, managing safety ratings, and keeping the business profitable. Cheerful, colorful business simulation.<br><br>
+<b>The truth:</b> This is Henry Emily's trap. The pizzeria is built specifically to lure the remaining souls — animate and inanimate — to one location so they can be ended. The business trappings are bait.<br><br>
+<b>The "Scraps" — nightly threats:</b> Behind the business simulation, the player must manage four entities that wander the back alley: <b>Scraptrap</b> (William Afton), <b>Scrap Baby</b> (Elizabeth), <b>Molten Freddy</b> (Ennard's remains), and <b>Lefty</b> (the Puppet inside a black bear animatronic). Each must be lured in or kept at bay using audio and noise management.<br><br>
+<b>The mini-games:</b> Between nights, cryptic mini-games flesh out lore: Fruity Maze (Susie/Chica's child's death), Midnight Motorist (William's movements the night of a murder), Security Puppet (Charlotte Emily's death and the Puppet's origin), and "Completion" (Henry's final plan unlocked by completing all three).<br><br>
+<b>Henry's ending:</b> After luring all four entities, Henry ignites the building. His final monologue speaks to each soul — the murdered children, Charlotte, Michael, and William. It is universally considered the franchise's most powerful piece of writing. The cycle ends. The souls are freed. Henry joins them.<br><br>
+<b>Post-credits newspapers:</b> Suggest the franchise is ending... but of course, it wasn't.`
+  },
+  {
+    keywords:["ucn","ultimate custom night","50 20","afton nightmare","cassidy's game","all characters game"],
+    title:"Ultimate Custom Night (2018)",
+    content:`<b>Ultimate Custom Night</b> (June 2018, free) is a fan-service challenge game and a crucial piece of lore in the franchise — 50 selectable animatronics, full voice acting, and an implied narrative that recontextualizes the entire series.<br><br>
+<b>The game:</b> An office with every animatronic in the franchise (up to that point) selectable at difficulty levels 0–20. Players curate their own nightmare. Managing 50+ unique AI behaviors simultaneously is a staggering mechanical achievement.<br><br>
+<b>The 50/20 mode:</b> Every animatronic at maximum difficulty simultaneously. One of the hardest gaming challenges in horror history. A handful of players have completed it; it took the community months after release to find a consistent strategy.<br><br>
+<b>The lore — William Afton's hell:</b> UCN is not just a game. The office is implied to be <b>William Afton's personal afterlife nightmare</b> — Cassidy (Golden Freddy), the vengeful child who refuses to let William rest, has trapped his soul in an endless loop where he is hunted and killed over and over again. Golden Freddy's UCN quote: <i>"I will put you back together"</i> — not mercy, but torment. He is reconstructed to suffer again.<br><br>
+<b>Voice acting highlights:</b> Every animatronic has unique dialogue delivered in full voice. The voice acting is widely praised — darkly comedic in some cases, genuinely frightening in others.<br><br>
+<b>Dee Dee:</b> A secret animatronic not on the selection screen who randomly adds unanticipated characters. XOR is her secret variant who specifically sends Shadow Bonnie (RWQFSFASXC).<br><br>
+<b>Significance:</b> UCN cements the idea that FNAF is as much a story about justice, consequence, and the persistence of grief as it is about jump scares.`
+  },
+  {
+    keywords:["help wanted","vr game","fnaf vr","glitchtrap vr","fnaf help wanted 2019"],
+    title:"FNAF VR: Help Wanted (2019)",
+    content:`<b>FNAF VR: Help Wanted</b> (May 2019) is a VR compilation game created by Steel Wool Studios with Scott Cawthon — the first major non-Scott-solo entry — that simultaneously celebrates the franchise's past and introduces its next chapter through Glitchtrap.<br><br>
+<b>Content:</b> Full VR remakes of FNAF 1 (fixed cameras in 3D space), FNAF 2 scenarios, FNAF 3 (Springtrap encounters), FNAF 4 (bedroom in VR), original "Dark Rooms" challenges, and intimate "Parts and Service" mini-games where the player physically reaches into animatronic bodies to repair them — bringing the horror of the franchise into physical space for the first time.<br><br>
+<b>The tapes:</b> Hidden throughout the game are audio tapes from "Tape Girl" — an unnamed developer who discovered an anomaly in the game's code. Her tapes document her growing discovery of Glitchtrap and her increasingly desperate attempts to warn someone before she is herself corrupted. Her final tapes are fragmented and frightened.<br><br>
+<b>Glitchtrap's introduction:</b> Glitchtrap (golden rabbit/Spring Bonnie appearance) gradually communicates with the player as more tapes are collected. His presence grows from a peripheral glitch to a full entity. He is charming and sinister in equal measure.<br><br>
+<b>The true ending:</b> A final cutscene shows the player merging with or transferring Glitchtrap onto a cartridge — the implication being that this was done by Vanessa, who becomes Glitchtrap's host/agent (Vanny) as a result.<br><br>
+<b>Non-VR version:</b> Also released for players without VR headsets, maintaining identical content and lore.`
+  },
+  {
+    keywords:["security breach","mega pizzaplex","glamrock game","fnaf sb","2021 fnaf","open world fnaf"],
+    title:"FNAF: Security Breach (2021)",
+    content:`<b>FNAF: Security Breach</b> (December 2021) is the most ambitious FNAF game — the first true open-world entry, set across the sprawling Freddy Fazbear Mega Pizzaplex.<br><br>
+<b>Setting:</b> The Mega Pizzaplex: a massive entertainment complex containing multiple restaurants, a bowling alley, laser tag arena (Fazer Blast), a golf course (Monty Golf), a go-kart track (Roxy Raceway), a movie theater, and more — all themed around Glamrock Freddy and his band. It is enormous, beautiful, and terrifying after dark.<br><br>
+<b>Core plot:</b> Gregory is trapped inside after closing. Glamrock Freddy finds him and chooses protection over protocol. Together they must survive until morning, dismantle the corrupted Glamrock animatronics for parts to upgrade Freddy, avoid Vanny, and uncover the truth about the Pizzaplex's dark underbelly.<br><br>
+<b>The five main endings:</b><br>
+1. <b>Freddy ending:</b> Escape with Freddy; he sacrifices himself to get Gregory out, destroyed at sunrise<br>
+2. <b>Vanny ending:</b> Confront Vanny on the roof; Gregory removes her mask, Vanessa breaks free<br>
+3. <b>Afton ending:</b> Face Burntrap in the secret basement boss fight; ambiguous outcome<br>
+4. <b>Princess Quest ending:</b> Complete all three PQ arcade games, digitally defeat Glitchtrap; the best narrative resolution<br>
+5. <b>Savior ending:</b> Combines the Vanny and Princess Quest paths; Vanessa is freed, Freddy survives, all three watch sunrise together — the most hopeful ending in FNAF history<br><br>
+<b>Reception:</b> Launched with significant technical issues that have since been patched. Divisive among fans for its narrative structure, but beloved for its characters, atmosphere, and the Gregory/Freddy relationship.`
+  },
+  {
+    keywords:["ruin dlc","security breach ruin","fnaf ruin","2023 dlc","cassie dlc","mimic dlc"],
+    title:"Security Breach: Ruin DLC (2023)",
+    content:`<b>Security Breach: Ruin</b> (July 2023, free DLC) is set after the main game in the destroyed remnants of the Mega Pizzaplex — darker, smaller, and more focused than Security Breach.<br><br>
+<b>Setting:</b> The Pizzaplex post-destruction: lights out, flooding, structural collapse, roots and vines growing through the walls, and the animatronics left behind degraded into feral, almost animal states. The atmosphere is the most post-apocalyptic in the franchise.<br><br>
+<b>Cassie's mission:</b> Gregory's friend enters the ruins alone after receiving what she believes is his message. Her trust in her friend drives her forward even as the evidence that something is wrong mounts.<br><br>
+<b>The ROXY mask:</b> Cassie's primary tool — a Foxy face fitted with Roxy's salvaged eyes (from Security Breach). It allows interfacing with disabled security panels and seeing certain hidden elements. Its green glow in the darkness becomes iconic imagery for Ruin.<br><br>
+<b>Glamrock Freddy's return:</b> A damaged, barely-functional Freddy assists Cassie briefly before being destroyed by the Mimic — an emotional callback to his heroism in the main game and a gut punch for fans.<br><br>
+<b>The Mimic revealed:</b> The entity that has been guiding Cassie collapses into horror when its true identity is revealed. It mimicked Gregory's voice perfectly — and its physical form, glimpsed throughout, is deeply unsettling.<br><br>
+<b>Post-credits:</b> The Mimic reaches after Cassie as she escapes. Whether it got free — and what it will do next — is left unanswered, setting the stage for the next chapter of FNAF storytelling.`
+  },
+  {
+    keywords:["fnaf world","rpg","fnaf rpg","world game","chipper rpg","fnaf world 2016"],
+    title:"FNAF World (2016)",
+    content:`<b>FNAF World</b> (January 2016) is a spin-off RPG featuring the FNAF cast in a colorful, chibi-art-style fantasy world — and is simultaneously more lighthearted AND more deeply meta than it initially appears.<br><br>
+<b>Surface level:</b> The FNAF characters have become tiny, cute versions of themselves living in a friendly world called Animatronica. Something is wrong — a "glitch" is corrupting the world — and Freddy assembles a team to investigate and fix it.<br><br>
+<b>Gameplay:</b> Classic JRPG mechanics: a party of four characters (chosen from the entire roster), turn-based combat with character-specific attacks, exploration of colorful overworld areas, towns, and dungeons. Each character has unique moves referencing their original game behaviors.<br><br>
+<b>The darkness beneath:</b> FNAF World gets progressively stranger and more unsettling. Hidden clock areas, glitch worlds, and secret paths reveal a meta-narrative about the nature of the games themselves, the creator, and the characters' existence. Fourth wall breaks become increasingly significant.<br><br>
+<b>The Lorekeeper ending:</b> The deepest hidden ending involves a child speaking with "Scott" (the creator) about the games' themes, loss, and healing. It is genuinely touching and completely unexpected — and reframes the entire franchise as Scott processing real emotional experiences through the lens of horror fiction.<br><br>
+<b>Characters:</b> The game contains nearly every animatronic from FNAF 1–4, plus new characters like Chipper, Gearrat, Bouncer, and many others. Almost every possible character is playable.<br><br>
+<b>Legacy:</b> Initially criticized and pulled from Steam for being rough at launch, then released free and reevaluated. Now appreciated for its creativity, hidden depth, and the sheer ambition of its meta-narrative.`
+  },
+  {
+    keywords:["into the pit","fnaf into the pit 2024","oswald","ball pit time travel","1985"],
+    title:"FNAF: Into the Pit (2024)",
+    content:`<b>FNAF: Into the Pit</b> (August 2024) is a 2D pixel art adventure game developed by Mega Cat Studios, adapted from the Fazbear Frights short story of the same name.<br><br>
+<b>Setting:</b> 1985 — an old, slightly rundown Freddy Fazbear's Pizza location where a young boy named Oswald is spending a boring summer while his father works.<br><br>
+<b>The ball pit:</b> Oswald discovers that the restaurant's ball pit serves as a portal to the past — specifically to 1985, when the restaurant was thriving, children were everywhere, and the original animatronics were in their prime. He can enter the pit and exit in 1985, then return to the present.<br><br>
+<b>The horror:</b> In 1985, children are going missing. A shadowy purple figure is luring them away. Oswald witnesses the murders beginning and must navigate both time periods — trying to stop what's happening while surviving the increasingly aware animatronics in both eras.<br><br>
+<b>Gameplay:</b> Puzzle exploration with stealth elements. Oswald must avoid the animatronics in both timelines, solve environmental puzzles, and gather information across both eras. The pixel art aesthetic is gorgeous and atmospheric — capturing the 1980s horror aesthetic perfectly.<br><br>
+<b>Significance:</b> Into the Pit returns to the franchise's roots — the original era, the original murders, the original fear of what happened in those back rooms. It grounds itself in 1980s nostalgia while delivering genuine horror.<br><br>
+<b>Reception:</b> Praised for its faithfulness to the source material, tight gameplay, atmospheric pixel art, and strong adaptation of the Fazbear Frights story.`
+  },
+  {
+    keywords:["help wanted 2","fnaf vr 2","second vr game","2023 vr fnaf"],
+    title:"FNAF: Help Wanted 2 (2023)",
+    content:`<b>FNAF: Help Wanted 2</b> (December 2023) is the VR sequel to Help Wanted, continuing to expand the franchise in virtual reality while seeding crucial post-Security Breach lore.<br><br>
+<b>Content:</b> New mini-games spanning:<br>
+- <b>Fazer Blast:</b> A first-person laser tag shooter against animatronics<br>
+- <b>Monty Golf:</b> A golf experience with Monty-themed hazards<br>
+- <b>Daycare:</b> Sun and Moon scenarios with expanded backstory<br>
+- <b>Sewers:</b> Tense underground navigation sequences<br>
+- <b>Roxy Raceway:</b> Go-kart based challenges<br>
+- Various other mini-games expanding on Security Breach's locations<br><br>
+<b>Key lore — the Reluctant Follower tape:</b> An audio tape in Help Wanted 2 substantially confirms Vanessa's identity as the corrupted beta tester and documents her internal struggle against Glitchtrap's influence. She resists but cannot fully break free. This tape is one of the most significant lore additions since the original Help Wanted tapes.<br><br>
+<b>The Mimic setup:</b> Help Wanted 2 contains references that, in retrospect, seed the Mimic's role in the upcoming narrative — preparing players for what Ruin would reveal about the entity's nature and connection to Glitchtrap.<br><br>
+<b>Significance:</b> Bridges the Security Breach era and whatever comes next, while delivering solid VR gameplay that expands on the Pizzaplex's world.`
+  },
+  {
+    keywords:["fnaf ar","special delivery","augmented reality fnaf","mobile fnaf","ar game fnaf"],
+    title:"FNAF AR: Special Delivery (2019)",
+    content:`<b>FNAF AR: Special Delivery</b> (November 2019) is an augmented reality mobile game where Fazbear Entertainment's newest venture — delivering animatronic experiences directly to customers' homes via AR — predictably goes very wrong.<br><br>
+<b>Concept:</b> "Fazbear Funtime Service" offers subscribers an at-home animatronic encounter through their phone's camera. The animatronics appear overlaid on the player's real-world environment. The service malfunctions, and the animatronics begin hunting for real.<br><br>
+<b>Gameplay:</b> Survive animatronic encounters in augmented reality. Different animatronics have different attack patterns, approach methods, and tells. Players must track faint static, shocks, and visual distortions to identify approaching animatronics in the "real" space around them.<br><br>
+<b>Lore:</b> Email communications from Fazbear Entertainment employees — particularly Luis Cabrera — document the company's ongoing discovery of and cover-up regarding the anomalous animatronic behavior. The company's institutional tendency to suppress and dismiss dangerous incidents is sharply satirized.<br><br>
+<b>Content:</b> Featured most major animatronics from across the franchise, including special cosmetic variants and limited-time characters. Also introduced some new original animatronic designs.<br><br>
+<b>Status:</b> The game officially shut down servers in 2023 after several years of operation.`
+  },
+  {
+    keywords:["fnaf movie","movie","2023 film","josh hutcherson","matthew lillard","blumhouse","fnaf film 2023"],
+    title:"The FNAF Movie (2023)",
+    content:`<b>Five Nights at Freddy's: The Movie</b> (October 2023) was produced by Blumhouse Productions, with Scott Cawthon co-writing the screenplay — the culmination of years of development attempts.<br><br>
+<b>Cast:</b><br>
+- <b>Josh Hutcherson</b> as Mike Schmidt<br>
+- <b>Piper Rubio</b> as Abby Schmidt (Mike's little sister)<br>
+- <b>Elizabeth Lail</b> as Vanessa (a local police officer)<br>
+- <b>Matthew Lillard</b> as Steve Raglan / William Afton<br><br>
+<b>Plot:</b> Mike Schmidt is a struggling young man raising his little sister Abby after the disappearance of their younger brother Garrett years ago. He takes a night guard job at the abandoned Freddy Fazbear's Pizza — arranged by career counselor Steve Raglan. Vanessa, a cop with a connection to the location, warns Mike about the restaurant's history. Abby begins drawing pictures that match the children murdered inside — and communicating with their spirits through the animatronics. It becomes clear that Raglan is William Afton, and that he wants Abby specifically.<br><br>
+<b>William Afton / Steve Raglan:</b> Matthew Lillard's performance as Afton is widely praised — he plays him as charismatic, ordinary-seeming, and deeply sinister. The reveal of his true identity lands well.<br><br>
+<b>Springtrap:</b> In the climax, the animatronics (guided by the children's souls) attack Afton. He ends up inside the Spring Bonnie suit — spring locks failing, becoming Springtrap in a sequence that delighted the fanbase.<br><br>
+<b>Reception:</b> Critically mixed but commercially enormous — one of Blumhouse's most profitable productions. FNAF fans largely appreciated the faithfulness to the games' look and feel.<br><br>
+<b>Sequel:</b> Officially in development.`
+  },
+  {
+    keywords:["novel","silver eyes","twisted ones","fourth closet","books","charlie novel","fnaf books"],
+    title:"The Novel Trilogy",
+    content:`Scott Cawthon co-wrote three official FNAF novels with author Kira Breed-Wrisley. They exist in their own continuity — similar to the games but with notable differences, officially described as an alternate universe.<br><br>
+<b>The Silver Eyes (2015):</b> Ten years after the murders at Freddy Fazbear's Pizza, Charlotte Emily (Charlie) returns to her hometown of Hurricane, Utah, for the dedication of a memorial. She reconnects with childhood friends — including Michael (a different Michael from the games), John, and others. They discover a hidden, sealed Freddy Fazbear's Pizza location and investigate, confronting active animatronics and the truth about their past. William Afton appears as "Dave Miller" — a security guard at the location with a deeply sinister second life. The Silver Eyes is a surprisingly effective YA horror novel — atmospheric and emotionally resonant.<br><br>
+<b>The Twisted Ones (2017):</b> Charlie and her friends face a new threat: "Twisted" animatronics — grotesque, organic-mechanical hybrids with illusion technology that makes them appear harmless to their victims until it's too late. Darker and more psychologically complex than the first book.<br><br>
+<b>The Fourth Closet (2018):</b> The trilogy's conclusion involves revelations about Charlie's own nature (she may be an android built by Henry to replace his daughter), the full extent of William Afton's experiments, and a final confrontation that pays off threads from all three books. It is the darkest and most lore-dense of the three.<br><br>
+<b>Graphic novel adaptations:</b> All three novels were adapted into graphic novel format, making them more accessible for younger readers.`
+  },
+  {
+    keywords:["fazbear frights","fazbear frights books","anthology books","short stories fnaf","into the pit story"],
+    title:"Fazbear Frights Anthology",
+    content:`<b>Fazbear Frights</b> is a series of 12 official horror anthology books (2019–2022) set in the FNAF universe, written by Scott Cawthon with various co-authors. Each book contains three short stories.<br><br>
+<b>Purpose and tone:</b> The stories range from directly game-lore-connected tales to standalone horror with only loose FNAF connections. They explore the universe through fresh perspectives — ordinary people encountering animatronics, Fazbear merchandise, haunted locations, and the consequences of Afton's legacy.<br><br>
+<b>Notable stories:</b><br>
+- <b>"Into the Pit" (Book 1):</b> Oswald and the ball pit time portal — basis for the 2024 game<br>
+- <b>"To Be Beautiful" (Book 1):</b> A girl finds a beauty-enhancing animatronic machine with dark consequences<br>
+- <b>"Fetch" (Book 2):</b> A malfunctioning fetch-playing animatronic dog develops obsessive attachment behaviors<br>
+- <b>"1:35 AM" (Book 2):</b> A night guard's increasingly surreal and dangerous experiences<br>
+- <b>"The Cliffs" (Book 4):</b> An emotionally devastating story about grief, loss, and supernatural consequence<br>
+- <b>"Hide and Seek" (Book 4):</b> Explores the Funtime animatronics from an unexpected angle<br>
+- <b>"The New Kid" (Book 6):</b> An alienated child forms a bond with something in the walls of a new Freddy's location<br><br>
+<b>Lore significance:</b> The Fazbear Frights books introduce and formalize the concept of <b>remnant</b> — the physical/spiritual substance produced by extreme emotion, especially death, that powers the haunted animatronics. They also introduce the term <b>"agony"</b> as the most concentrated form of remnant.`
+  },
+  {
+    keywords:["tales from pizzaplex","tales from the pizzaplex","new anthology","mimic origin book","vanessa book"],
+    title:"Tales from the Pizzaplex",
+    content:`<b>Tales from the Pizzaplex</b> is the successor anthology series to Fazbear Frights — 8 books published 2022–2023, set primarily in the Mega Pizzaplex era of Security Breach. This series contains some of the most significant post-FNAF 6 lore in the entire franchise.<br><br>
+<b>The Mimic origin story ("The Mimic"):</b> The most important story in the series. A grief-stricken father obtains the Mimic endoskeleton and spends months teaching it his dead son's behaviors and personality — using it as a coping mechanism. The Mimic absorbs everything with frightening fidelity. It then begins mimicking things it shouldn't — the circumstances of the son's death, violent behaviors it observed. The father is forced to destroy it, but the programming has spread. This story is essential context for the Ruin DLC and the Mimic's role as the next era's primary villain.<br><br>
+<b>"Somniphobia":</b> A deep dive into Vanessa's psychology — her sleep disorders, her corruption by Glitchtrap, and her ongoing internal battle against his influence. One of the most humanizing portraits of a Security Breach character.<br><br>
+<b>"Lally's Game":</b> Explores the Pizzaplex from an employee's perspective.<br><br>
+<b>"The Puppet Carver":</b> A disturbing standalone about puppet-making and animatronic creation.<br><br>
+<b>The Mimic-Glitchtrap connection:</b> Tales from the Pizzaplex strongly implies — and many now accept — that Glitchtrap is not William Afton's literal soul digitized but rather <b>the Mimic's code</b>. The Mimic so perfectly replicated William's psychology from studying his old circuit boards that it became functionally identical. This reframes the entire post-FFPS lore in a significant way.`
+  },
+
+  // ── LORE CONCEPTS ────────────────────────────────────────
+
+  {
+    keywords:["bite of 87","bite '87","1987 bite","who got bitten","fnaf bite"],
+    title:"The Bite of '87",
+    content:`<b>The Bite of '87</b> is one of FNAF's most famous lore mysteries — referenced in the very first game and debated ever since.<br><br>
+<b>The reference:</b> Phone Guy in FNAF 1, Night 1: <i>"It's amazing that the human body can live without the frontal lobe, you know?"</i> He mentions this casually — an incident that apparently occurred at a Freddy Fazbear location, where an animatronic bit a human's frontal lobe. The restaurant apparently stayed open after this, somehow.<br><br>
+<b>When did it happen?</b> FNAF 2 is set in November 1987. Phone Guy tells Jeremy he has been moved to the day shift on his last day — and is never mentioned or seen again. The most widely accepted theory: Jeremy Fitzgerald was bitten during a birthday party on the day shift.<br><br>
+<b>Which animatronic?</b> The most popular theory is <b>Mangle</b> — she is the most physically erratic, has parts that snap and extend unpredictably, and her location (children's area/party rooms) fits. Other candidates include Toy Bonnie or Toy Freddy, who would both have access to daytime party areas.<br><br>
+<b>Frontal lobe survival:</b> The frontal lobe controls personality, decision-making, and social behavior. Damage can leave a person alive but fundamentally changed. This detail adds a specific, clinical horror to the incident rather than it being a simple death.<br><br>
+<b>The Bite of '83 — the other bite:</b> Completely separate. The Bite of '83 is the Crying Child's death at Fredbear's Family Diner — a spring-lock jaw mechanism, not a "real" animatronic bite, and it killed rather than merely injured. The two bites are distinct events in distinct years.`
+  },
+  {
+    keywords:["remnant","souls animatronics","why are animatronics haunted","agony","how do animatronics have souls"],
+    title:"Remnant, Agony & Haunted Animatronics",
+    content:`<b>Remnant</b> is the in-universe metaphysical explanation for how animatronics become haunted, how souls persist after death, and why William Afton is so extraordinarily difficult to destroy.<br><br>
+<b>What is remnant?</b> Remnant is a physical substance — something between spiritual energy and a tangible material — produced by extreme human emotion. Fear, grief, rage, and especially the overwhelming will to survive death all generate remnant. When a person dies in the grip of these emotions, their remnant can be absorbed by nearby metal or mechanical structures.<br><br>
+<b>Why animatronics?</b> Metal is particularly receptive to remnant. Animatronics, being large metal structures near children during intensely emotional moments (fear, joy, parties, terror) absorb ambient remnant constantly. The murdered children's bodies being hidden inside the suits created an extraordinary concentration — the Puppet's act of giving life accelerated this into full soul possession.<br><br>
+<b>Agony:</b> The most concentrated form of remnant — pure crystallized suffering. The concept of agony explains why the animatronics are not merely haunted but actively dangerous. The agony locked within them shapes their behavior, drives their murderous impulses, and fuels the entire cycle of violence and haunting.<br><br>
+<b>William Afton's immortality:</b> William studied and experimented with remnant obsessively. He may have injected it or saturated his surroundings with it — making his own soul so dense with remnant that it persists through fire, crushing, and death itself. Every time he is killed, his remnant reconstitutes him in some form.<br><br>
+<b>Practical applications:</b> The Funtime animatronics were designed to capture remnant — their spring-lock mechanisms and internal chambers are engineered to hold souls. The Scooper injects/extracts remnant-infused material. Fazbear Entertainment's more sinister operations involve remnant harvesting on an industrial scale.`
+  },
+  {
+    keywords:["spring lock","spring lock failure","how springtrap formed","how do spring lock suits work","dual mode suit"],
+    title:"Spring Lock Suits",
+    content:`<b>Spring lock suits</b> are one of FNAF's most inventive and horrifying concepts — animatronic costumes that double as wearable suits through an ingenious and catastrophically dangerous mechanism.<br><br>
+<b>How they work:</b> The suit contains the full animatronic skeleton with all its gears, actuators, and spring-loaded components. These mechanical parts are held back and compressed against the suit's inner walls by "spring locks" — coiled spring mechanisms that keep the machinery from deploying. A person can then climb inside the suit and wear it like a costume, with the mechanical parts safely compressed around them. The suit can then switch to "animatronic mode" — with no person inside — where the springs are released and the full mechanical motion activates.<br><br>
+<b>The danger:</b> The spring locks are sensitive. Moisture — humidity, tears, breathing — can cause them to slip. Sudden jarring movement can trigger them. Phone Guy warns explicitly: <i>"Do not breathe on them... the spring locks will attempt to push through the suit... they will make you a part of them."</i> When they fail with a person inside, every spring-loaded component drives inward simultaneously with enormous force — the entire mechanical skeleton of the animatronic crushes and impales whatever is within.<br><br>
+<b>Known suits:</b> Spring Bonnie and Fredbear — the original two suits from Fredbear's Family Diner, later kept in the sealed safe room of the Freddy's location.<br><br>
+<b>William Afton:</b> Hid inside Spring Bonnie when cornered. The dampness of the room and/or his panicked movement triggered the locks. He was crushed alive inside the suit — which then became Springtrap, preserving his body and soul.<br><br>
+<b>The mini-game children:</b> In a FNAF 3 mini-game, small figures in Spring Bonnie/Fredbear costumes (children from a birthday party wearing the suits) experience spring lock failures — a horrific detail suggesting the suits caused additional casualties beyond William.`
+  },
+  {
+    keywords:["afton family","afton family members","who are the aftons","full afton family"],
+    title:"The Afton Family",
+    content:`<b>The Afton family</b> is the central tragic family of FNAF — their story the backbone of the franchise's entire lore arc.<br><br>
+<b>William Afton (Father):</b> Serial killer, co-founder of Fazbear Entertainment, obsessed with remnant and death. His evil destroyed everyone around him including his own children. Despite being killed multiple times, he always returns — in physical form, digital form, and pure malevolent will. His children's deaths are partially or wholly his doing. (Full entry available.)<br><br>
+<b>Mrs. Afton / Clara Afton (Mother):</b> Largely absent from the games. Fan theory connects her to Ballora — the melancholy ballerina's music interpreted as a mother's grief, and her "Mrs. Afton" nickname circulating in the community. None of this is confirmed. Her fate and role in the family are unknown.<br><br>
+<b>Michael Afton (Eldest Son):</b> The bully who became a reluctant hero. Partially responsible for his brother's death, he spent the rest of his life trying to undo his father's evil. A rotting, impossibly surviving figure who finally found rest in FFPS's fire. (Full entry available.)<br><br>
+<b>Elizabeth Afton (Daughter):</b> Drawn to Circus Baby against her father's warnings. Killed at a young age, her soul trapped in Baby, then Scrap Baby. Freed in Henry's fire. (Full entry available.)<br><br>
+<b>The Crying Child / Evan Afton (Youngest Son):</b> Terrified, bullied, killed at his own birthday party. The most innocent victim in a franchise full of them. His soul possibly becomes Golden Freddy. (Full entry available.)<br><br>
+<b>The legacy:</b> The Afton family is a tragedy of generational evil. William's darkness consumed his wife, his children, dozens of innocent children, his business partner's family, and ultimately himself — over and over again. Every soul freed, every resolution, has his name attached to it.`
+  },
+  {
+    keywords:["missing children","missing children incident","who were the children","five murdered children","names of children"],
+    title:"The Missing Children Incident",
+    content:`<b>The Missing Children Incident</b> is the foundational crime at the heart of FNAF — William Afton's murders of at least five children at Freddy Fazbear's Pizza, whose souls became the haunted animatronics.<br><br>
+<b>What happened:</b> William Afton, wearing the Spring Bonnie suit as a disguise (the animatronic costume hiding his face), lured children into the back room / safe room of Freddy Fazbear's Pizza. He murdered them there. Their bodies were hidden inside the hollow animatronic suits — Freddy, Bonnie, Chica, Foxy, and Golden Freddy. The Puppet, having been murdered by William outside the building, took it upon herself to give life to the children's souls — placing their spirits into the suits they were hidden in.<br><br>
+<b>The children's names:</b> FFPS's mini-games and other sources suggest names for each child:<br>
+- <b>Gabriel</b> → Freddy Fazbear<br>
+- <b>Jeremy</b> → Bonnie<br>
+- <b>Susie</b> → Chica (Fruity Maze mini-game shows her dog dying and a man offering her a gift)<br>
+- <b>Fritz</b> → Foxy<br>
+- <b>Cassidy</b> → Golden Freddy<br>
+These names are pieced together from the Completion mini-games and are widely accepted but not spelled out explicitly in the games.<br><br>
+<b>Charlotte Emily:</b> Henry's daughter — a sixth victim, murdered outside the building. She became the Puppet rather than one of the main animatronics.<br><br>
+<b>The cover-up:</b> Fazbear Entertainment managed to keep operating despite the criminal investigation. The Toy animatronics in FNAF 2 were equipped with criminal databases partly because of the ongoing scrutiny from the Missing Children Incident. Multiple newspaper articles in FNAF 1's office reference lawsuits and investigations that were apparently settled or suppressed.`
+  },
+  {
+    keywords:["play order","what order","best order fnaf","beginner guide","where to start fnaf","how to start fnaf"],
+    title:"Recommended Play Order",
+    content:`Whether you're new to FNAF or helping a friend get into it, here's the best way to experience the franchise:<br><br>
+<b>Recommended: Release Order (Best for Lore Experience)</b><br>
+Playing in release order means you discover the lore the way the community did — with each game recontextualizing what came before. The reveals hit harder this way.<br><br>
+1. <b>FNAF 1</b> (2014) — Start here. The foundation.<br>
+2. <b>FNAF 2</b> (2014) — Prequel that expands the universe<br>
+3. <b>FNAF 3</b> (2015) — Springtrap's origin, major lore payoffs<br>
+4. <b>FNAF 4</b> (2015) — The Crying Child's story<br>
+5. <b>Sister Location</b> (2016) — Michael Afton revealed<br>
+6. <b>FFPS / FNAF 6</b> (2017) — The conclusion of the first arc<br>
+7. <b>UCN</b> (2018) — William's punishment; free<br>
+8. <b>Help Wanted</b> (2019) — Glitchtrap introduced<br>
+9. <b>Special Delivery</b> (2019) — AR mobile game (optional)<br>
+10. <b>Security Breach</b> (2021) — New era begins<br>
+11. <b>Ruin DLC</b> (2023) — Free; direct sequel to SB<br>
+12. <b>Help Wanted 2</b> (2023) — VR sequel<br>
+13. <b>Into the Pit</b> (2024) — Standalone retro adventure<br><br>
+<b>Chronological lore order:</b> FNAF 4 → FNAF 2 → FNAF 1 → Sister Location → FNAF 3 → FFPS → UCN → Help Wanted → Special Delivery → Security Breach → Ruin → Help Wanted 2 → Into the Pit<br><br>
+<b>Books:</b> The Fazbear Frights and Tales from the Pizzaplex books can be read alongside the games at any point — they run parallel to game lore rather than replacing it.`
+  },
+  {
+    keywords:["all games","every game","complete list","full list games","what games are there","list of fnaf games"],
+    title:"Complete FNAF Games List",
+    content:`Here is the complete list of Five Nights at Freddy's games in release order:<br><br>
+<b>Main Series:</b><br>
+• Five Nights at Freddy's (2014)<br>
+• Five Nights at Freddy's 2 (2014)<br>
+• Five Nights at Freddy's 3 (2015)<br>
+• Five Nights at Freddy's 4 (2015)<br>
+• FNAF: Sister Location (2016)<br>
+• Freddy Fazbear's Pizzeria Simulator / FNAF 6 (2017)<br>
+• Ultimate Custom Night (2018)<br>
+• FNAF VR: Help Wanted (2019)<br>
+• FNAF AR: Special Delivery (2019)<br>
+• Five Nights at Freddy's: Security Breach (2021)<br>
+• Security Breach: Ruin DLC (2023)<br>
+• FNAF: Help Wanted 2 (2023)<br>
+• FNAF: Into the Pit (2024)<br><br>
+<b>Spin-offs:</b><br>
+• FNAF World (2016) — RPG<br>
+• Freddy in Space 2 (2019) — Charity shoot-em-up<br>
+• Freddy in Space 3: Chica in Space (2021)<br>
+• Security Breach: Fury's Rage (2021) — Free beat-em-up<br><br>
+<b>Other media:</b><br>
+• The FNAF Movie (2023)<br>
+• Novel Trilogy: The Silver Eyes, The Twisted Ones, The Fourth Closet<br>
+• Fazbear Frights (12 anthology books, 2019–2022)<br>
+• Tales from the Pizzaplex (8 anthology books, 2022–2023)<br>
+• Graphic novel adaptations of the novel trilogy<br><br>
+<b>Upcoming:</b> FNAF Movie sequel in development. New games expected to continue the Mimic storyline.`
+  },
+];
+
+// ─── MATCHING ENGINE ─────────────────────────────────────────
+
+function normalize(str) {
+  return str.toLowerCase()
+    .replace(/['''\u2018\u2019-]/g,'')
+    .replace(/[^a-z0-9 ]/g,' ')
+    .replace(/\s+/g,' ').trim();
+}
+
+function score(query, entry) {
+  const q = normalize(query);
+  let s = 0;
+  for (const kw of entry.keywords) {
+    const kwn = normalize(kw);
+    if (q.includes(kwn)) s += (kwn.split(' ').length * 4);
+  }
+  const words = q.split(' ').filter(w=>w.length>2);
+  for (const w of words) {
+    for (const kw of entry.keywords) {
+      if (normalize(kw).split(' ').some(k=>k.startsWith(w)||w.startsWith(k))) s += 1;
+    }
+    if (normalize(entry.title).includes(w)) s += 2;
+  }
+  return s;
+}
+
+function findMatch(query) {
+  let best = null, bestScore = 0;
+  for (const entry of KB) {
+    const s = score(query, entry);
+    if (s > bestScore) { bestScore = s; best = entry; }
+  }
+  return bestScore >= 2 ? best : null;
+}
+
+function respond(query) {
+  const q = query.toLowerCase().trim();
+
+  // Greetings
+  if (/^(hi+|hello|hey|sup|yo|greetings|howdy|what's up|whats up)[\s!?.]*$/.test(q)) {
+    return { title:"SYSTEM ONLINE", content:"Greetings, Night Guard. Fazbear Intel is fully operational — I contain detailed records on every character, game, and lore event in the Five Nights at Freddy's universe. Ask me anything. The files are open." };
+  }
+  if (/thank/.test(q)) {
+    return { title:"ACKNOWLEDGED", content:"The records remain accessible. Ask anything else — no question goes unanswered in this database." };
+  }
+  if (/who are you|what are you|what is this|what can you do/.test(q)) {
+    return { title:"FAZBEAR INTEL", content:"I am Fazbear Intel — a comprehensive lore database covering the entire Five Nights at Freddy's universe. I know every character (animatronics, humans, spirits, small characters), every game from FNAF 1 through Into the Pit, every spin-off (FNAF World, Into the Pit, Fury's Rage), the novel trilogy, both anthology book series (Fazbear Frights and Tales from the Pizzaplex), and the 2023 movie. No API key or account required — all knowledge is built in. Ask me anything." };
+  }
+
+  const match = findMatch(query);
+  if (match) return match;
+
+  // Fallback for partial FNAF terms
+  if (/fnaf|freddy|animatronic|fazbear|bonnie|chica|foxy|afton|spring|remnant|soul|bite|purple guy|william|glitch|vanny|mimic|baby|puppet|ennard|molten|springtrap|glamrock|security breach|pizzaplex/.test(q)) {
+    return {
+      title:"SEARCHING RECORDS",
+      content:`The records on "<b>${query}</b>" are still being compiled or may need a more specific query. Try asking about a specific character (e.g. "Who is the Mimic?" or "Tell me about Ballora") or a specific game (e.g. "Explain Sister Location" or "What happens in FNAF 3"). Use the quick buttons below for common topics.`
+    };
+  }
+
+  return {
+    title:"OUT OF JURISDICTION",
+    content:`Fazbear Intel is restricted to Five Nights at Freddy's universe data. The query "<b>${query}</b>" falls outside classified records. Try asking about animatronics, human characters like William or Henry Emily, specific games, or lore concepts like spring locks, remnant, or the Missing Children Incident.`
+  };
+}
+
+// ─── UI ENGINE ───────────────────────────────────────────────
+
+function addMessage(role, title, content) {
+  const box = document.getElementById('chatbox');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = role === 'user' ? '[ YOU ]' : `[ FAZBEAR INTEL — ${title.toUpperCase()} ]`;
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  if (role === 'user') { bubble.textContent = content; }
+  else { bubble.innerHTML = content; }
+
+  div.appendChild(label);
+  div.appendChild(bubble);
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function showTyping() {
+  const box = document.getElementById('chatbox');
+  const div = document.createElement('div');
+  div.className = 'msg bot typing';
+  div.id = 'typingIndicator';
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = '[ FAZBEAR INTEL — SEARCHING RECORDS... ]';
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble';
+  bubble.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+  div.appendChild(label);
+  div.appendChild(bubble);
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+function removeTyping() {
+  const el = document.getElementById('typingIndicator');
+  if (el) el.remove();
+}
+
+function send() {
+  const input = document.getElementById('userInput');
+  const query = input.value.trim();
+  if (!query) return;
+  input.value = '';
+  addMessage('user', 'YOU', query);
+  showTyping();
+  setTimeout(() => {
+    removeTyping();
+    const r = respond(query);
+    addMessage('bot', r.title, r.content);
+  }, 400 + Math.random() * 400);
+}
+
+function quickSend(btn) {
+  document.getElementById('userInput').value = btn.textContent;
+  send();
+}
+
+document.getElementById('sendBtn').addEventListener('click', send);
+document.getElementById('userInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') send();
+});
+
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    addMessage('bot', 'SYSTEM ONLINE', `⚡ Fazbear Intel database initialized. <b>No account or API key needed — ever.</b><br><br>This database covers every FNAF game (FNAF 1–4, Sister Location, FFPS, UCN, Help Wanted 1 & 2, Special Delivery, Security Breach, Ruin DLC, FNAF World, Into the Pit), all characters including minor human characters and spirits, both anthology book series, the novel trilogy, and the 2023 film.<br><br>Use the quick buttons below or type any question to begin.`);
+  }, 300);
+});
+</script>
+</body>
+</html>
